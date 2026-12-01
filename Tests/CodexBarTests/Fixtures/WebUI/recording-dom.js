@@ -22,6 +22,7 @@ class RecordingElement {
 }
 const recordingElements = {};
 const document = {
+  documentElement: new RecordingElement("html"),
   createElement: tag => new RecordingElement(tag),
   createElementNS: (_, tag) => new RecordingElement(tag),
   getElementById: id => recordingElements[id] ||= new RecordingElement("div")

@@ -29,3 +29,11 @@ Arrange controls stay out of the normal glance view.
 
 Phonebox's orientation modes and top-to-bottom reading order informed the interaction;
 no Phonebox source code or assets are embedded in this project.
+
+The top bar owns Layout, Theme, and Arrange beside the brand. On narrow windows it
+wraps those controls into one compact line beneath the brand and update status.
+The controls are initialized once before authentication or snapshot loading and remain
+stable during refreshes. Theme offers Auto, Light, and Dark. Explicit overrides apply
+before paint, include native controls and detail surfaces, persist in local storage,
+and synchronize across tabs. Auto removes the override and follows OS changes through
+CSS; blocked storage still permits an in-session choice.

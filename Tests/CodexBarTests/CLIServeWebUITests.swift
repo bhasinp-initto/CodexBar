@@ -216,7 +216,7 @@ struct CLIServeWebUITests {
                     with: "data:image/svg+xml;base64," + icon.body.base64EncodedString())
             }
             let start = try #require(html.range(of: "<script>"))
-            let end = try #require(html.range(of: "</script>"))
+            let end = try #require(html.range(of: "</script>", options: .backwards))
             var script = String(html[start.upperBound..<end.lowerBound])
             let bootstrap = try #require(script.range(of: "const cached = storedSnapshot();", options: .backwards))
             let fill = try #require(script.range(
@@ -370,7 +370,7 @@ struct CLIServeWebUITests {
                     with: "data:image/svg+xml;base64," + icon.body.base64EncodedString())
             }
             let start = try #require(html.range(of: "<script>"))
-            let end = try #require(html.range(of: "</script>"))
+            let end = try #require(html.range(of: "</script>", options: .backwards))
             var script = String(html[start.upperBound..<end.lowerBound])
             let bootstrap = try #require(script.range(of: "const cached = storedSnapshot();", options: .backwards))
             let fill = try #require(script.range(
@@ -428,7 +428,7 @@ struct CLIServeWebUITests {
         personal.order = ['claude'];
         personal.expanded = 'claude';
         renderSnapshot(fixture);
-        const originalRows = elements.providers.children[2];
+        const originalRows = elements.providers.children.at(-1);
         setPersonalLayout('\(layout)');
         """)
         let expected = ["portrait", "landscape"].contains(layout) ? layout : "auto"
@@ -436,7 +436,7 @@ struct CLIServeWebUITests {
         #expect(context.evaluateScript("personal.layout")?.toString() == expected)
         #expect(context.evaluateScript("elements.providers.attributes['data-layout']")?.toString() == expected)
         #expect(context.evaluateScript("JSON.parse(saved[personalKey]).layout")?.toString() == expected)
-        #expect(context.evaluateScript("elements.providers.children[2] === originalRows")?.toBool() == true)
+        #expect(context.evaluateScript("elements.providers.children.at(-1) === originalRows")?.toBool() == true)
         #expect(context.evaluateScript("personal.expanded")?.toString() == "claude")
         #expect(context.evaluateScript("personal.order[0]")?.toString() == "claude")
         let saved = try #require(context.evaluateScript("saved[personalKey]")?.toString())
@@ -464,6 +464,56 @@ struct CLIServeWebUITests {
         #expect(context.evaluateScript("gauges[1].attributes['aria-valuenow']")?.toString() == "10")
         #expect(context.evaluateScript("recordedText(elements.providers).join(' ').includes('Monthly')")?
             .toBool() == false)
+    }
+
+    @Test(arguments: ["auto", "light", "dark", "invalid"])
+    func `theme overrides validate persist and keep controls stable across snapshots`(theme: String) throws {
+        let context = try self.recordingContext(storageSetup: """
+        const saved = {};
+        localStorage.getItem = key => saved[key] ?? null;
+        localStorage.setItem = (key, value) => saved[key] = value;
+        localStorage.removeItem = key => delete saved[key];
+        """)
+        context.evaluateScript("""
+        const controls = document.getElementById('dashboard-controls');
+        const originalTheme = personalThemeSelect;
+        applyPersonalTheme('\(theme)', true);
+        renderSnapshot(fixture);
+        renderSnapshot(fixture);
+        initializePersonalControls();
+        """)
+        let expected = ["light", "dark"].contains(theme) ? theme : "auto"
+        #expect(context.exception == nil)
+        #expect(context.evaluateScript("document.documentElement.attributes['data-theme']")?.toString() == expected)
+        #expect(context.evaluateScript("personalThemeSelect.value")?.toString() == expected)
+        #expect(context.evaluateScript("personalThemeSelect === originalTheme")?.toBool() == true)
+        #expect(context.evaluateScript("controls.children.length")?.toInt32() == 3)
+        let scheme = expected == "auto" ? "light dark" : expected
+        #expect(context.evaluateScript("document.getElementById('dashboard-color-scheme').attributes.content")?
+            .toString() == scheme)
+        #expect(context.evaluateScript("saved[personalThemeKey] ?? 'auto'")?.toString() == expected)
+    }
+
+    @Test
+    func `theme changes survive blocked storage and synchronize external changes`() throws {
+        let context = try self.recordingContext(storageSetup: """
+        localStorage.getItem = () => { throw new Error('blocked'); };
+        localStorage.setItem = () => { throw new Error('blocked'); };
+        localStorage.removeItem = () => { throw new Error('blocked'); };
+        """)
+        context.evaluateScript("applyPersonalTheme('dark', true); renderSnapshot(fixture);")
+        #expect(context.exception == nil)
+        #expect(context.evaluateScript("personalThemeSelect.value")?.toString() == "dark")
+        context.evaluateScript("""
+        localStorage.getItem = () => 'light';
+        personalThemeStorageChanged({key:personalThemeKey});
+        """)
+        #expect(context.evaluateScript("personalThemeSelect.value")?.toString() == "light")
+        context.evaluateScript("""
+        localStorage.getItem = () => null;
+        personalThemeStorageChanged({key:null});
+        """)
+        #expect(context.evaluateScript("personalThemeSelect.value")?.toString() == "auto")
     }
 
     private func recordingContext(
@@ -494,7 +544,7 @@ struct CLIServeWebUITests {
         context.evaluateScript(dom)
         if let storageSetup { context.evaluateScript(storageSetup) }
         let start = try #require(self.html.range(of: "<script>"))
-        let end = try #require(self.html.range(of: "</script>"))
+        let end = try #require(self.html.range(of: "</script>", options: .backwards))
         context.evaluateScript(String(self.html[start.upperBound..<end.lowerBound]))
         let fixture = try String(
             contentsOf: root.appendingPathComponent("account-group-snapshot.json"),

@@ -2,25 +2,48 @@ import Foundation
 
 /// Fork presentation only; transport, authentication and provider detail rendering remain upstream-owned.
 extension CLIServeWebUI {
+    static let personalHead = #"""
+    <script data-dashboard-theme>
+      try {
+        const theme = localStorage.getItem("codexbar.dashboard.theme");
+        if (theme === "light" || theme === "dark") {
+          document.documentElement.setAttribute("data-theme", theme);
+          document.getElementById("dashboard-color-scheme").setAttribute("content", theme);
+        }
+      } catch {}
+    </script>
+    """#
+
     static let personalStyle = #"""
     :root {
-      --page:#eff2f2; --surface:#ffffff; --text:#1c292e; --muted:#58686e;
-      --line:#d2dada; --gauge-track:#e3e9e9; --warning:#995000; --critical:#b12525;
+      color-scheme:light dark;
+      --page:#eff2f2; --surface:#ffffff; --surface-muted:#f5f7f7; --text:#1c292e;
+      --muted:#58686e; --line:#d2dada; --gauge-track:#e3e9e9; --warning:#995000; --critical:#b12525;
+      --ok:#18764c; --unknown:#64737a; --shadow:0 10px 30px rgb(27 35 30 / 8%);
+    }
+    :root[data-theme=light] { color-scheme:light; }
+    :root[data-theme=dark] {
+      color-scheme:dark;
+      --page:#0d1318; --surface:#172127; --surface-muted:#121b21; --text:#edf3f3;
+      --muted:#a3b4bc; --line:#34434b; --gauge-track:#303e46; --warning:#f3b760; --critical:#ff8f8f;
+      --ok:#67ce9b; --unknown:#a3b4bc; --shadow:0 14px 38px rgb(0 0 0 / 24%);
     }
     @media(prefers-color-scheme:dark) {
-      :root {
-        --page:#0d1318; --surface:#172127; --text:#edf3f3; --muted:#a3b4bc;
-        --line:#34434b; --gauge-track:#303e46; --warning:#f3b760; --critical:#ff8f8f;
+      :root:not([data-theme=light]) {
+      --page:#0d1318; --surface:#172127; --surface-muted:#121b21; --text:#edf3f3;
+      --muted:#a3b4bc; --line:#34434b; --gauge-track:#303e46; --warning:#f3b760; --critical:#ff8f8f;
+      --ok:#67ce9b; --unknown:#a3b4bc; --shadow:0 14px 38px rgb(0 0 0 / 24%);
       }
     }
     body { background:var(--page); min-height:100dvh; }
     .shell { width:min(1440px,100%); padding:12px 18px; }
     .brand h1 { font-size:20px; font-weight:600; letter-spacing:-.02em; }
     .mark,.display-preferences { display:none; }
-    .topbar { min-height:32px; margin-bottom:8px; gap:12px; }
-    .personal-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:8px 0; }
+    .topbar { min-height:36px; margin-bottom:10px; gap:16px; flex-wrap:wrap; justify-content:start; }
+    .topbar > .meta { margin-left:auto; }
+    .personal-toolbar { display:flex; align-items:center; gap:12px; }
     .layout-control { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:12px; }
-    .personal-toolbar select,.personal-toolbar button { min-height:36px; padding:6px 10px; }
+    .personal-toolbar select,.personal-toolbar button { min-height:36px; padding:6px 8px; }
     button,select { border-radius:6px; }
     button:hover { transform:translateY(-1px); }
     button:active { transform:translateY(1px); }
@@ -48,10 +71,13 @@ extension CLIServeWebUI {
     .provider-row[data-provider=grok] { --provider-accent:#6486a7; }
     .provider-row[data-provider=openrouter] { --provider-accent:#4785bb; }
     @media(prefers-color-scheme:dark) {
-      .provider-row[data-provider=grok] { --provider-accent:#e4ebf1; }
-      .provider-row[data-provider=codex] { --provider-accent:#56c8b4; }
-      .provider-row[data-provider=openrouter] { --provider-accent:#77b7e9; }
+      :root:not([data-theme=light]) .provider-row[data-provider=grok] { --provider-accent:#e4ebf1; }
+      :root:not([data-theme=light]) .provider-row[data-provider=codex] { --provider-accent:#56c8b4; }
+      :root:not([data-theme=light]) .provider-row[data-provider=openrouter] { --provider-accent:#77b7e9; }
     }
+    :root[data-theme=dark] .provider-row[data-provider=grok] { --provider-accent:#e4ebf1; }
+    :root[data-theme=dark] .provider-row[data-provider=codex] { --provider-accent:#56c8b4; }
+    :root[data-theme=dark] .provider-row[data-provider=openrouter] { --provider-accent:#77b7e9; }
     .provider-heading { min-height:40px; display:flex; justify-content:space-between; align-items:start; gap:12px; }
     .provider-heading h2 { display:flex; align-items:center; gap:8px; margin:0; font-size:17px; line-height:1.3; }
     .provider-heading .provider-icon { color:var(--provider-accent); flex:none; }
@@ -109,8 +135,10 @@ extension CLIServeWebUI {
       .version { display:none; }
       .provider-row { padding:12px; }
       .comparison-list { gap:8px; }
-      .personal-toolbar { gap:8px; }
-      .layout-control { gap:6px; }
+      .personal-toolbar { gap:8px; flex-basis:100%; order:1; }
+      .layout-control { gap:3px; flex-direction:column; align-items:start; font-size:10px; }
+      .personal-toolbar .layout-edit { align-self:end; margin-left:auto; }
+      .topbar { gap:6px 8px; }
     }
     @media(prefers-reduced-motion:reduce) {
       *,*::before,*::after { transition:none!important; animation:none!important; }
@@ -132,7 +160,70 @@ extension CLIServeWebUI {
     function setPersonalLayout(value) {
       personal.layout = personalLayouts.includes(value) ? value : "auto";
       elements.providers.setAttribute("data-layout", personal.layout);
+      if (personalLayoutSelect) personalLayoutSelect.value = personal.layout;
       savePersonal();
+    }
+    const personalThemeKey = "codexbar.dashboard.theme";
+    let personalThemeSelect;
+    let personalLayoutSelect;
+    function storedPersonalTheme() {
+      try {
+        const value = localStorage.getItem(personalThemeKey);
+        return value === "light" || value === "dark" ? value : "auto";
+      } catch { return "auto"; }
+    }
+    function applyPersonalTheme(value, persist = false) {
+      const theme = value === "light" || value === "dark" ? value : "auto";
+      document.documentElement.setAttribute("data-theme", theme);
+      document.getElementById("dashboard-color-scheme").setAttribute("content",
+        theme === "auto" ? "light dark" : theme);
+      if (personalThemeSelect) personalThemeSelect.value = theme;
+      if (persist) {
+        try {
+          if (theme === "auto") localStorage.removeItem(personalThemeKey);
+          else localStorage.setItem(personalThemeKey, theme);
+        } catch {}
+      }
+    }
+    function personalThemeStorageChanged(event) {
+      if (event.key === personalThemeKey || event.key === null) applyPersonalTheme(storedPersonalTheme());
+    }
+    function initializePersonalControls() {
+      const controls = document.getElementById("dashboard-controls");
+      if (controls.childElementCount) return;
+      function selector(label, values, selected, change) {
+        const wrapper = node("label", "layout-control");
+        wrapper.append(node("span", "", label));
+        const select = node("select");
+        select.dataset.focus = label.toLowerCase();
+        select.setAttribute("aria-label", `Dashboard ${label.toLowerCase()}`);
+        for (const value of values) {
+          const option = node("option", "", value[0].toUpperCase()+value.slice(1));
+          option.value = value;
+          select.append(option);
+        }
+        select.value = selected;
+        select.addEventListener("change", () => change(select.value));
+        wrapper.append(select);
+        controls.append(wrapper);
+        return select;
+      }
+      personalLayoutSelect = selector("Layout", personalLayouts, personal.layout, setPersonalLayout);
+      personalThemeSelect = selector("Theme", ["auto", "light", "dark"], storedPersonalTheme(),
+        value => applyPersonalTheme(value, true));
+      const edit = node("button", "layout-edit", "Arrange");
+      edit.type = "button";
+      edit.setAttribute("aria-label", "Arrange providers");
+      edit.setAttribute("aria-pressed", String(Boolean(personal.editing)));
+      elements.providers.classList.toggle("editing", Boolean(personal.editing));
+      edit.addEventListener("click", () => {
+        personal.editing = !personal.editing;
+        elements.providers.classList.toggle("editing", personal.editing);
+        edit.setAttribute("aria-pressed", String(personal.editing));
+      });
+      controls.append(edit);
+      applyPersonalTheme(storedPersonalTheme());
+      if (typeof window !== "undefined") window.addEventListener("storage", personalThemeStorageChanged);
     }
     function orderedProviders(providers) {
       const index = id => personal.order.includes(id) ? personal.order.indexOf(id) : 10000;
@@ -166,30 +257,6 @@ extension CLIServeWebUI {
       elements.providers.removeAttribute("aria-live");
       elements.providers.setAttribute("data-layout", personal.layout);
       const focused = document.activeElement?.dataset.focus;
-      const toolbar = node("div", "personal-toolbar");
-      const layoutLabel = node("label", "layout-control", "Layout");
-      const layoutSelect = node("select");
-      layoutSelect.dataset.focus = "layout";
-      layoutSelect.setAttribute("aria-label", "Dashboard layout");
-      for (const mode of personalLayouts) {
-        const option = node("option", "", mode[0].toUpperCase()+mode.slice(1));
-        option.value = mode;
-        layoutSelect.append(option);
-      }
-      layoutSelect.value = personal.layout;
-      layoutLabel.append(layoutSelect);
-      layoutSelect.addEventListener("change", () => setPersonalLayout(layoutSelect.value));
-      const edit = node("button", "layout-edit", "Arrange providers");
-      edit.type = "button";
-      edit.dataset.focus = "arrange";
-      edit.setAttribute("aria-pressed", String(Boolean(personal.editing)));
-      elements.providers.classList.toggle("editing", Boolean(personal.editing));
-      edit.addEventListener("click", () => {
-        personal.editing = !personal.editing;
-        elements.providers.classList.toggle("editing", personal.editing);
-        edit.setAttribute("aria-pressed", String(personal.editing));
-      });
-      toolbar.append(layoutLabel, edit);
       const announcement = node("p", "sr-only");
       announcement.setAttribute("role", "status");
       const list = node("div", "comparison-list");
@@ -312,9 +379,10 @@ extension CLIServeWebUI {
         list.append(row);
       }
       if (!providers.length) list.append(node("p", "empty", "No providers are configured."));
-      elements.providers.replaceChildren(toolbar, announcement, list);
+      elements.providers.replaceChildren(announcement, list);
       if (focused) [...elements.providers.querySelectorAll("button, select")]
         .find(control => control.dataset.focus === focused)?.focus();
     }
+    initializePersonalControls();
     """#
 }

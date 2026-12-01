@@ -461,3 +461,14 @@ The orientation interaction was informed by [Phonebox](https://github.com/ersink
 and the owner's visual references. No Phonebox code, assets, authentication, or extra
 telemetry is included. These presentation changes ship in the standalone `CodexBarCLI`
 server; rebuilding or reinstalling the menu-bar app is unnecessary for the dashboard.
+
+### Theme and top-bar controls
+
+Layout, Theme, and Arrange are grouped in the top bar and remain available before
+connecting to the snapshot endpoint. Snapshot refreshes do not replace these controls.
+**Theme → Auto / Light / Dark** overrides the entire dashboard, including native controls
+and expanded details. Light and Dark are stored under `codexbar.dashboard.theme`;
+Auto removes that key and follows operating-system changes. The validated preference
+is applied in the document head before paint and synchronized between tabs. Invalid
+or unavailable storage defaults to Auto; a manual choice still applies in-session when
+storage writes are blocked. Theme does not modify provider data or authentication.

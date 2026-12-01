@@ -14,7 +14,7 @@ def embedded():
     html = (ROOT / 'Sources/CodexBarCLI/CLIServeWebUI+HTML.swift').read_text().split('#"""', 1)[1].rsplit('"""#', 1)[0]
     personal = (ROOT / 'Sources/CodexBarCLI/CLIServeWebUI+Personal.swift').read_text()
     blocks = re.findall(r'#"""(.*?)"""#', personal, re.S)
-    return html.replace('__PERSONAL_STYLE__', blocks[0]).replace('__PERSONAL_SCRIPT__', blocks[1]).replace('__PROVIDER_ICON_URLS__', json.dumps({name: 'data:image/svg+xml;base64,' + base64.b64encode((ROOT / f'Sources/CodexBar/Resources/ProviderIcon-{name}.svg').read_bytes()).decode() for name in ['codex', 'claude', 'grok', 'openrouter']}))
+    return html.replace('__PERSONAL_HEAD__', blocks[0]).replace('__PERSONAL_STYLE__', blocks[1]).replace('__PERSONAL_SCRIPT__', blocks[2]).replace('__PROVIDER_ICON_URLS__', json.dumps({name: 'data:image/svg+xml;base64,' + base64.b64encode((ROOT / f'Sources/CodexBar/Resources/ProviderIcon-{name}.svg').read_bytes()).decode() for name in ['codex', 'claude', 'grok', 'openrouter']}))
 
 def snapshot(scenario):
     now = datetime.datetime.now(datetime.timezone.utc)
@@ -47,6 +47,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if path.path == '/':
             content = embedded().replace('        startProgressiveFill();', '        renderSnapshot(window.syntheticSnapshot);')
             scenario = urllib.parse.parse_qs(path.query).get('scenario', ['healthy'])[0]
+            if scenario == 'auth': content = content.replace('renderSnapshot(window.syntheticSnapshot);', 'showTokenForm();')
             content = content.replace('<script>', '<script>window.syntheticSnapshot=' + json.dumps(snapshot(scenario)) + ';')
             body, kind = content.encode(), 'text/html'
         else:

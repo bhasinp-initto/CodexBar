@@ -7,7 +7,8 @@ extension CLIServeWebUI {
     <head>
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width, initial-scale=1">
-      <meta name="color-scheme" content="light dark">
+      <meta id="dashboard-color-scheme" name="color-scheme" content="light dark">
+      __PERSONAL_HEAD__
       <link rel="icon" href="data:,">
       <title>CodexBar Dashboard</title>
       <style>
@@ -588,6 +589,7 @@ extension CLIServeWebUI {
             <h1>CodexBar</h1>
             <span id="version" class="version"></span>
           </div>
+          <div id="dashboard-controls" class="personal-toolbar" aria-label="Dashboard controls"></div>
           <div class="meta" aria-live="polite">
             <span id="generated">Loading…</span>
             <span id="stale" class="badge">Stale</span>
