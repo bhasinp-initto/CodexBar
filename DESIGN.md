@@ -37,3 +37,12 @@ stable during refreshes. Theme offers Auto, Light, and Dark. Explicit overrides 
 before paint, include native controls and detail surfaces, persist in local storage,
 and synchronize across tabs. Auto removes the override and follows OS changes through
 CSS; blocked storage still permits an in-session choice.
+
+The top bar now keeps only brand, update/auth status, and a compact Dashboard menu
+button visible. The menu contains the existing native selectors and arrangement
+control, plus browser installation controls when supported. It is a nonmodal disclosure:
+Escape closes it and returns focus; outside clicks close it without stealing focus.
+It stays within a 320px window and uses the same light/dark surfaces and focus styles.
+The installed app uses the real CodexBar application icon. Its offline shell contains
+no provider data; disconnected messaging distinguishes stale local snapshots from
+current usage and explains that the local server must be running.

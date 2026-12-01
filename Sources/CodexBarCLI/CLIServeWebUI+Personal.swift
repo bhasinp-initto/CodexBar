@@ -41,7 +41,18 @@ extension CLIServeWebUI {
     .mark,.display-preferences { display:none; }
     .topbar { min-height:36px; margin-bottom:10px; gap:16px; flex-wrap:wrap; justify-content:start; }
     .topbar > .meta { margin-left:auto; }
-    .personal-toolbar { display:flex; align-items:center; gap:12px; }
+    .dashboard-menu { position:relative; }
+    #dashboard-menu-toggle { display:grid; place-items:center; min-height:36px; width:40px; padding:6px; }
+    .personal-toolbar {
+      position:absolute; right:0; top:calc(100% + 8px); z-index:20;
+      display:flex; flex-direction:column; align-items:stretch; gap:12px; padding:16px;
+      width:min(292px,calc(100vw - 32px)); border:1px solid var(--line); border-radius:10px;
+      background:var(--surface); box-shadow:var(--shadow);
+    }
+    .personal-toolbar[hidden],.personal-toolbar [hidden] { display:none!important; }
+    .personal-toolbar .layout-control { justify-content:space-between; }
+    .install-help,.install-status { margin:0; color:var(--muted); font-size:12px; }
+    .install-status:empty { display:none; }
     .layout-control { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:12px; }
     .personal-toolbar select,.personal-toolbar button { min-height:36px; padding:6px 8px; }
     button,select { border-radius:6px; }
@@ -135,9 +146,9 @@ extension CLIServeWebUI {
       .version { display:none; }
       .provider-row { padding:12px; }
       .comparison-list { gap:8px; }
-      .personal-toolbar { gap:8px; flex-basis:100%; order:1; }
-      .layout-control { gap:3px; flex-direction:column; align-items:start; font-size:10px; }
-      .personal-toolbar .layout-edit { align-self:end; margin-left:auto; }
+      .personal-toolbar { gap:12px; }
+      .layout-control { gap:8px; flex-direction:row; align-items:center; font-size:12px; }
+
       .topbar { gap:6px 8px; }
     }
     @media(prefers-reduced-motion:reduce) {

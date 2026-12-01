@@ -9,7 +9,9 @@ extension CLIServeWebUI {
       <meta name="viewport" content="width=device-width, initial-scale=1">
       <meta id="dashboard-color-scheme" name="color-scheme" content="light dark">
       __PERSONAL_HEAD__
-      <link rel="icon" href="data:,">
+      <link rel="icon" href="/app-icons/app-192.png">
+      <link rel="manifest" href="/manifest.webmanifest">
+      <meta name="theme-color" content="#172127">
       <title>CodexBar Dashboard</title>
       <style>
         :root {
@@ -589,11 +591,19 @@ extension CLIServeWebUI {
             <h1>CodexBar</h1>
             <span id="version" class="version"></span>
           </div>
-          <div id="dashboard-controls" class="personal-toolbar" aria-label="Dashboard controls"></div>
           <div class="meta" aria-live="polite">
             <span id="generated">Loading…</span>
             <span id="stale" class="badge">Stale</span>
             <button id="sign-out" class="sign-out" type="button">Sign out</button>
+          </div>
+          <div class="dashboard-menu">
+            <button id="dashboard-menu-toggle" type="button" aria-label="Dashboard menu"
+              aria-expanded="false" aria-controls="dashboard-controls">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                <path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="2"/>
+              </svg>
+            </button>
+            <div id="dashboard-controls" class="personal-toolbar" aria-label="Dashboard settings" hidden></div>
           </div>
         </header>
 
@@ -1138,7 +1148,12 @@ extension CLIServeWebUI {
         function showError(message) {
           elements.auth.classList.remove("visible");
           elements.error.classList.add("visible");
-          elements.errorMessage.textContent = message;
+          const disconnected = /fetch|network|load failed|disconnected/i.test(message);
+          elements.errorMessage.textContent = disconnected
+            ? "Disconnected from the local CodexBar server. Start codexbar serve, then retry. " +
+              "Any displayed allowances are last known values."
+            : message;
+          if (disconnected) { state.forceStale = true; updateFreshness(); }
           elements.generated.textContent = "Refresh failed";
         }
 

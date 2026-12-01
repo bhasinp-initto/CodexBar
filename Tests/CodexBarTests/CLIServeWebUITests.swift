@@ -516,6 +516,79 @@ struct CLIServeWebUITests {
         #expect(context.evaluateScript("personalThemeSelect.value")?.toString() == "auto")
     }
 
+    @Test
+    func `install assets have a stable identity real icon sizes and a closed route allowlist`() throws {
+        let manifestResponse = try #require(CLIServeWebUI.appAssetResponse(path: "/manifest.webmanifest"))
+        let manifest = try #require(JSONSerialization.jsonObject(with: manifestResponse.body) as? [String: Any])
+        #expect(manifest["id"] as? String == "/")
+        #expect(manifest["start_url"] as? String == "/")
+        #expect(manifest["scope"] as? String == "/")
+        #expect(manifest["display"] as? String == "standalone")
+        for size in [192, 512] {
+            let path = "/app-icons/app-\(size).png"
+            #expect(try CLIServeRouter.route(method: "GET", path: path, queryItems: [:]) == .appAsset(path: path))
+            let icon = try #require(CLIServeWebUI.appAssetResponse(path: path))
+            #expect(Array(icon.body.prefix(8)) == [137, 80, 78, 71, 13, 10, 26, 10])
+            let width = icon.body[16..<20].reduce(0) { ($0 << 8) | Int($1) }
+            let height = icon.body[20..<24].reduce(0) { ($0 << 8) | Int($1) }
+            #expect(width == size)
+            #expect(height == size)
+        }
+        #expect(CLIServeWebUI.appAssetResponse(path: "/app-icons/../secret") == nil)
+        #expect(throws: CLIServeRouteError.self) {
+            try CLIServeRouter.route(method: "POST", path: "/manifest.webmanifest", queryItems: [:])
+        }
+    }
+
+    @Test
+    func `service worker never intercepts data credentials foreign origins or query URLs`() throws {
+        let context = try #require(JSContext())
+        context.evaluateScript(#"""
+        const handlers = {};
+        const self = {location:{origin:'http://localhost'}, addEventListener:(name,fn)=>handlers[name]=fn};
+        class URL {
+          constructor(value) {
+            const match = value.match(/^(https?:\/\/[^/]+)([^?]*)(.*)$/);
+            this.origin=match[1]; this.pathname=match[2]; this.search=match[3];
+          }
+        }
+        class Request { constructor(request) { this.url=request.url; } }
+        const fetch = () => new Promise(()=>{});
+        let intercepted = 0;
+        function request(url, authorization=false, method='GET') {
+          handlers.fetch({request:{url,method,headers:{has:()=>authorization}},
+            respondWith:()=>intercepted++});
+        }
+        """#)
+        context.evaluateScript(CLIServeWebUI.appWorker)
+        context.evaluateScript("""
+        request('http://localhost/dashboard/v1/snapshot');
+        request('http://localhost/usage');
+        request('http://localhost/cost');
+        request('http://localhost/accounts');
+        request('http://localhost/?token=never-cache');
+        request('http://localhost/',true);
+        request('https://elsewhere.example/');
+        request('http://localhost/',false,'POST');
+        """)
+        #expect(context.exception == nil)
+        #expect(context.evaluateScript("intercepted")?.toInt32() == 0)
+        context.evaluateScript("request('http://localhost/'); request('http://localhost/manifest.webmanifest');")
+        #expect(context.exception == nil)
+        #expect(context.evaluateScript("intercepted")?.toInt32() == 2)
+    }
+
+    @Test
+    func `network failure marks retained provider data stale and explains server recovery`() throws {
+        let context = try self.recordingContext()
+        context.evaluateScript("renderSnapshot(fixture); showError('Failed to fetch');")
+        #expect(context.exception == nil)
+        #expect(context.evaluateScript("state.forceStale")?.toBool() == true)
+        #expect(context.evaluateScript("elements.errorMessage.textContent")?.toString()?
+            .contains("Start codexbar serve") == true)
+        #expect(context.evaluateScript("elements.providers.childElementCount")?.toInt32() == 2)
+    }
+
     private func recordingContext(
         costJSON: String? = nil,
         locale: String? = nil,

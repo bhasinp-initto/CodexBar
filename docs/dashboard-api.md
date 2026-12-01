@@ -472,3 +472,33 @@ Auto removes that key and follows operating-system changes. The validated prefer
 is applied in the document head before paint and synchronized between tabs. Invalid
 or unavailable storage defaults to Auto; a manual choice still applies in-session when
 storage writes are blocked. Theme does not modify provider data or authentication.
+
+### Installable local web app
+
+The dashboard provides `/manifest.webmanifest`, `/service-worker.js`, and two public
+PNG app icons derived from the repository's `Icon.icns`. Its stable app ID, launch URL,
+and scope are `/`; the app opens in a standalone window. Keep using the same origin
+and port (for this personal setup, `http://127.0.0.1:8331`) so Chrome reuses the installed
+app and its existing browser preferences. Localhost is a secure context for browser
+installation; remote hosting requires HTTPS and the existing authenticated transport
+setup. Installation does not start or supervise the local CLI server.
+
+The **Dashboard menu** button contains Layout, Theme, Arrange, and installation help.
+It closes with Escape or an outside click; Escape returns focus to the button.
+**Install app** appears only when the browser offers an install mechanism. Chrome's
+own install action remains available when supported; final consent always belongs to
+the browser. The dashboard does not report installation until the browser confirms it.
+
+The service worker caches exactly four public resources: `/`, the manifest, and the
+192px and 512px app icons. It never intercepts requests to snapshot, usage, cost, or
+account endpoints, foreign origins, non-GET requests, URLs with query parameters, or
+requests carrying Authorization. It omits credentials on public-shell network fetches.
+No bearer token is included in a manifest or launch URL. Existing browser-local token
+and snapshot storage retains its prior behavior; signing out clears those values.
+If the server stops, the public shell can open and identifies displayed cached data as
+stale, with an instruction to start `codexbar serve` and retry. No provider API response
+is stored in the service worker's cache.
+
+Regenerate embedded install icons after changing `Icon.icns` with
+`python3 Scripts/generate_serve_app_icons.py` on macOS. The standalone CLI embeds the
+result and does not need an adjacent resource bundle.

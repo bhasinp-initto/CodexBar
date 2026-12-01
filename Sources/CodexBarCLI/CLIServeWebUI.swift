@@ -45,7 +45,7 @@ enum CLIServeWebUI {
         return html
             .replacingOccurrences(of: "__PERSONAL_HEAD__", with: personalHead)
             .replacingOccurrences(of: "__PERSONAL_STYLE__", with: personalStyle)
-            .replacingOccurrences(of: "__PERSONAL_SCRIPT__", with: personalScript)
+            .replacingOccurrences(of: "__PERSONAL_SCRIPT__", with: personalScript + "\n" + appScript)
             .replacingOccurrences(of: "__PROVIDER_ICON_URLS__", with: json)
     }()
 }

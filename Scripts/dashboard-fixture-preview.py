@@ -14,7 +14,9 @@ def embedded():
     html = (ROOT / 'Sources/CodexBarCLI/CLIServeWebUI+HTML.swift').read_text().split('#"""', 1)[1].rsplit('"""#', 1)[0]
     personal = (ROOT / 'Sources/CodexBarCLI/CLIServeWebUI+Personal.swift').read_text()
     blocks = re.findall(r'#"""(.*?)"""#', personal, re.S)
-    return html.replace('__PERSONAL_HEAD__', blocks[0]).replace('__PERSONAL_STYLE__', blocks[1]).replace('__PERSONAL_SCRIPT__', blocks[2]).replace('__PROVIDER_ICON_URLS__', json.dumps({name: 'data:image/svg+xml;base64,' + base64.b64encode((ROOT / f'Sources/CodexBar/Resources/ProviderIcon-{name}.svg').read_bytes()).decode() for name in ['codex', 'claude', 'grok', 'openrouter']}))
+    app = (ROOT / 'Sources/CodexBarCLI/CLIServeWebUI+App.swift').read_text()
+    app_blocks = re.findall(r'#"""(.*?)"""#', app, re.S)
+    return html.replace('__PERSONAL_HEAD__', blocks[0]).replace('__PERSONAL_STYLE__', blocks[1]).replace('__PERSONAL_SCRIPT__', blocks[2] + '\n' + app_blocks[2]).replace('__PROVIDER_ICON_URLS__', json.dumps({name: 'data:image/svg+xml;base64,' + base64.b64encode((ROOT / f'Sources/CodexBar/Resources/ProviderIcon-{name}.svg').read_bytes()).decode() for name in ['codex', 'claude', 'grok', 'openrouter']}))
 
 def snapshot(scenario):
     now = datetime.datetime.now(datetime.timezone.utc)
@@ -50,6 +52,17 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if scenario == 'auth': content = content.replace('renderSnapshot(window.syntheticSnapshot);', 'showTokenForm();')
             content = content.replace('<script>', '<script>window.syntheticSnapshot=' + json.dumps(snapshot(scenario)) + ';')
             body, kind = content.encode(), 'text/html'
+        elif path.path in ('/manifest.webmanifest', '/service-worker.js'):
+            app = (ROOT / 'Sources/CodexBarCLI/CLIServeWebUI+App.swift').read_text()
+            blocks = re.findall(r'#"""(.*?)"""#', app, re.S)
+            index = 0 if path.path == '/manifest.webmanifest' else 1
+            body = blocks[index].encode()
+            kind = 'application/manifest+json' if index == 0 else 'text/javascript'
+        elif path.path in ('/app-icons/app-192.png', '/app-icons/app-512.png'):
+            size = 192 if '192' in path.path else 512
+            source = (ROOT / 'Sources/CodexBarCLI/CLIServeAppIcons.swift').read_text()
+            encoded = re.search(rf'{size}: "([^"]+)"', source).group(1)
+            body, kind = base64.b64decode(encoded), 'image/png'
         else:
             body, kind = b'[]', 'application/json'
         self.send_response(200)

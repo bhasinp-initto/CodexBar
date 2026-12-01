@@ -48,6 +48,7 @@ struct ServeOptions: CommanderParsable {
 
 enum CLIServeRoute: Equatable {
     case webUI
+    case appAsset(path: String)
     case providerIcon(name: String)
     case health
     case accounts(id: String?)
@@ -73,6 +74,8 @@ enum CLIServeRouter {
         switch path {
         case "/":
             return .webUI
+        case "/manifest.webmanifest", "/service-worker.js", "/app-icons/app-192.png", "/app-icons/app-512.png":
+            return .appAsset(path: path)
         case let path where path.hasPrefix("/icons/") && path.hasSuffix(".svg"):
             // Static brand art; the name is validated against the embedded set
             // in the handler, so traversal or unknown names 404 there.
@@ -889,6 +892,9 @@ extension CodexBarCLI {
         switch route {
         case .webUI:
             return CLIServeWebUI.response()
+        case let .appAsset(path):
+            return CLIServeWebUI.appAssetResponse(path: path)
+                ?? Self.serveError(status: .notFound, message: "not found")
         case let .providerIcon(name):
             return CLIServeWebUI.iconResponse(name: name)
                 ?? Self.serveError(status: .notFound, message: "not found")
