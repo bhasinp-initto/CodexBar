@@ -42,6 +42,9 @@ enum CLIServeWebUI {
         // script readable and the URLs greppable in tests.
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
         let json = (try? encoder.encode(icons)).flatMap { String(bytes: $0, encoding: .utf8) } ?? "{}"
-        return html.replacingOccurrences(of: "__PROVIDER_ICON_URLS__", with: json)
+        return html
+            .replacingOccurrences(of: "__PERSONAL_STYLE__", with: personalStyle)
+            .replacingOccurrences(of: "__PERSONAL_SCRIPT__", with: personalScript)
+            .replacingOccurrences(of: "__PROVIDER_ICON_URLS__", with: json)
     }()
 }

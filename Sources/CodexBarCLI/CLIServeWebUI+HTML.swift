@@ -577,6 +577,7 @@ extension CLIServeWebUI {
             transition: none;
           }
         }
+      __PERSONAL_STYLE__
       </style>
     </head>
     <body>
@@ -1079,6 +1080,12 @@ extension CLIServeWebUI {
         }
 
         function renderProviders(snapshot) {
+          return renderPersonalDashboard(snapshot);
+        }
+
+        __PERSONAL_SCRIPT__
+
+        function renderLegacyProviders(snapshot) {
           const providers = Array.isArray(snapshot.providers) ? [...snapshot.providers] : [];
           providers.sort((left, right) => {
             return finiteNumber(left.display?.sortKey) - finiteNumber(right.display?.sortKey);

@@ -423,3 +423,22 @@ A managed Codex entry in redacted mode (other account fields use the same shapes
   rows. Claude emits this code when its CLI reports an unavailable per-model breakdown: session and all-model weekly
   windows remain usable, and the missing model-specific window must not be read as an account without that limit.
   The code disappears after a successful breakdown. Provider notice text is never included, in any identity mode.
+
+## Personal fork comparison view
+
+The personal dashboard presents the tightest reported window as remaining percent,
+independently of the usage-bar display preference (which still applies in details).
+Next reset is the earliest reported reset, which can belong to a different window;
+both windows retain their labels. Each row shows its own update time and stale state.
+OpenRouter prepaid balance is projected as `credits.remaining` with `unit: "USD"`.
+Missing balances and limits remain unavailable rather than becoming zero or unlimited.
+
+Pinning and ordering use browser-local `codexbar.dashboard.layout.v1` preferences.
+Pins sort before other providers; move controls reorder within the pinned/unpinned group.
+At narrow widths, **Arrange providers** exposes these controls. **Show details** expands
+one provider for windows, account details, balances, and available spend history.
+
+For a credential-free synthetic preview, run `python3 Scripts/dashboard-fixture-preview.py`
+and open `http://127.0.0.1:8329`. Query `?scenario=expired`, `?scenario=stale`, or
+`?scenario=no-limit` exercises the corresponding failure state. This preview extracts
+the embedded presentation from source; it does not run provider probes or read secrets.

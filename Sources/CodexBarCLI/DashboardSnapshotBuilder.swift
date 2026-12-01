@@ -156,7 +156,8 @@ enum DashboardSnapshotBuilder {
             status: self.makeStatus(payload.status),
             identity: self.makeIdentity(provider: provider, usage: payload.usage, mode: identityMode),
             windows: self.makeWindows(provider: provider, metadata: metadata, usage: payload.usage),
-            credits: self.makeCredits(payload.credits),
+            credits: self.makeDashboardCredits(
+                provider: provider, credits: payload.credits, providerCost: payload.usage?.providerCost),
             cost: cost != nil
                 ? self.makeCost(cost, referenceDate: generatedAt)
                 : self.makeReportedCost(payload.usage?.costUsage),
@@ -560,6 +561,22 @@ enum DashboardSnapshotBuilder {
 
     private static func clampedPercent(_ value: Double) -> Double {
         min(100, max(0, value))
+    }
+
+    static func makeDashboardCredits(
+        provider: UsageProvider?,
+        credits: CreditsSnapshot?,
+        providerCost: ProviderCostSnapshot?) -> DashboardCreditsPayload?
+    {
+        if provider == .openrouter,
+           let cost = providerCost,
+           cost.currencyCode == "USD",
+           let balance = cost.balance,
+           balance.isFinite
+        {
+            return DashboardCreditsPayload(remaining: balance, unit: "USD")
+        }
+        return self.makeCredits(credits)
     }
 
     private static func makeCredits(_ credits: CreditsSnapshot?) -> DashboardCreditsPayload? {

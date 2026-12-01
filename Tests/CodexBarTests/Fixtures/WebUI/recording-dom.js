@@ -5,6 +5,7 @@ class RecordingElement {
     this.textContent = "";
     this.children = [];
     this.attributes = {};
+    this.dataset = {};
     this.style = {setProperty() {}};
     this.classList = {
       add: value => this.className = [...new Set([...this.className.split(" "), value])].join(" "),
@@ -15,6 +16,7 @@ class RecordingElement {
   append(...children) { this.children.push(...children); }
   replaceChildren(...children) { this.children = children; }
   setAttribute(key, value) { this.attributes[key] = String(value); }
+  removeAttribute(key) { delete this.attributes[key]; }
   addEventListener() {}
   get childElementCount() { return this.children.length; }
 }

@@ -249,14 +249,14 @@ struct CLIServeWebUITests {
         let twoDollars = try #require(context.evaluateScript("dollars(2)")?.toString())
         let fiveDollars = try #require(context.evaluateScript("dollars(5)")?.toString())
         #expect(fiveDollars.contains(",") == (locale == "de-DE"))
-        for value in [twoDollars, fiveDollars, "Synthetic adapter note"] {
+        for value in [twoDollars, "Synthetic adapter note"] {
             #expect(text.filter { $0 == value }.count == 1)
         }
         #expect(text.filter { $0.contains("Synthetic provider diagnostic") }.count == 1)
-        #expect(text.contains("Provider data: Synthetic provider diagnostic") == grouped)
+        #expect(text.filter { $0 == fiveDollars }.count == 2)
         #expect(text.contains("Remaining") == !grouped)
         #expect(text.contains("ambient@example.test") == !grouped)
-        for value in ["Synthetic account A note", "Synthetic account B note", "Claude local spend"] {
+        for value in ["Synthetic account A note", "Synthetic account B note"] {
             #expect(text.filter { $0 == value }.count == (grouped ? 1 : 0))
         }
         #expect(context.evaluateScript(
@@ -270,9 +270,10 @@ struct CLIServeWebUITests {
         #expect(context.exception == nil)
         let text = try #require(context.evaluateScript("recordedText(elements.providers)")?.toArray() as? [String])
         #expect(!text.contains("Claude local spend"))
-        #expect(text.contains("Provider data: Synthetic provider diagnostic"))
+        #expect(text.contains("Synthetic provider diagnostic"))
         #expect(context.evaluateScript(
-            "recordedNodes(elements.providers).filter(x => x.tagName === 'article').length")?.toInt32() == 2)
+            "recordedNodes(elements.providers).filter(x => x.className.split(' ').includes('card')).length")?
+            .toInt32() == 2)
     }
 
     @Test(arguments: [true, false], ["en-US", "de-DE"])
@@ -393,6 +394,28 @@ struct CLIServeWebUITests {
                 atomically: true,
                 encoding: .utf8)
         }
+    }
+
+    @Test
+    func `comparison keeps unknown limits distinct and labels partial dollar totals`() throws {
+        let context = try self.recordingContext()
+        context.evaluateScript("""
+        renderSnapshot({providers:[
+          {id:'grok',name:'Grok',windows:[],updatedAt:null},
+          {id:'openrouter',name:'OpenRouter',windows:[],credits:{remaining:0,unit:'USD'},
+           cost:{last30DaysUSD:2,last30DaysIncompleteRequestCount:1}},
+          {id:'claude',name:'Claude',windows:[],error:{message:'Login expired'}}
+        ]});
+        """)
+        #expect(context.exception == nil)
+        let text = context.evaluateScript("recordedText(elements.providers).join(' ')")?.toString() ?? ""
+        #expect(text.contains("No reported limit"))
+        #expect(text.contains("Credit remaining · USD"))
+        #expect(text.contains("Incomplete"))
+        #expect(text.contains("Reconnect Claude"))
+        #expect(context.evaluateScript(
+            "recordedNodes(elements.providers).filter(node => node.attributes.role === 'meter').length")?
+            .toInt32() == 0)
     }
 
     private func recordingContext(

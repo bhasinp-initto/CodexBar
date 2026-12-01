@@ -5,6 +5,24 @@ import Testing
 
 struct DashboardSnapshotBuilderTests {
     @Test
+    func `OpenRouter balance preserves dollars zero and unknown`() {
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+        for amount in [0.0, 24.75] {
+            let cost = ProviderCostSnapshot(
+                used: 5, limit: 0, currencyCode: "USD", balance: amount, updatedAt: date)
+            let projected = DashboardSnapshotBuilder.makeDashboardCredits(
+                provider: .openrouter, credits: nil, providerCost: cost)
+            #expect(projected?.remaining == amount)
+            #expect(projected?.unit == "USD")
+        }
+        let unknown = ProviderCostSnapshot(used: 5, limit: 0, currencyCode: "USD", updatedAt: date)
+        #expect(DashboardSnapshotBuilder.makeDashboardCredits(
+            provider: .openrouter, credits: nil, providerCost: unknown) == nil)
+        #expect(DashboardSnapshotBuilder.makeDashboardCredits(
+            provider: .codex, credits: nil, providerCost: unknown) == nil)
+    }
+
+    @Test
     func `dashboard cost collection does not fetch Cursor when cookie source is off`() async {
         let recorder = DashboardCostFetchRecorder()
         let config = CodexBarConfig(providers: [
