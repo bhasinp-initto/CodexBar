@@ -426,19 +426,38 @@ A managed Codex entry in redacted mode (other account fields use the same shapes
 
 ## Personal fork comparison view
 
-The personal dashboard presents the tightest reported window as remaining percent,
+The personal dashboard presents every reported window as remaining percent,
 independently of the usage-bar display preference (which still applies in details).
-Next reset is the earliest reported reset, which can belong to a different window;
-both windows retain their labels. Each row shows its own update time and stale state.
+Each window retains its own label and reset. The most consumed window is marked
+**Closest limit**. Each provider shows its own update time and stale state.
 OpenRouter prepaid balance is projected as `credits.remaining` with `unit: "USD"`.
 Missing balances and limits remain unavailable rather than becoming zero or unlimited.
 
 Pinning and ordering use browser-local `codexbar.dashboard.layout.v1` preferences.
 Pins sort before other providers; move controls reorder within the pinned/unpinned group.
-At narrow widths, **Arrange providers** exposes these controls. **Show details** expands
+**Arrange providers** exposes these controls. **Show details** expands
 one provider for windows, account details, balances, and available spend history.
 
 For a credential-free synthetic preview, run `python3 Scripts/dashboard-fixture-preview.py`
 and open `http://127.0.0.1:8329`. Query `?scenario=expired`, `?scenario=stale`, or
 `?scenario=no-limit` exercises the corresponding failure state. This preview extracts
 the embedded presentation from source; it does not run provider probes or read secrets.
+
+### Gauge panels and layout modes
+
+The personal dashboard now displays a separate **remaining** gauge and reset for every
+reported non-idle usage window. The closest reported limit is labeled; missing daily,
+weekly, or monthly periods are not invented. Balances retain their actual unit and
+OpenRouter USD remains a dollar amount, separate from reported spend.
+
+**Layout → Auto / Portrait / Landscape** is stored alongside pins and ordering in
+`codexbar.dashboard.layout.v1`. Auto uses a two-column grid on landscape viewports
+at least 760px wide and stacks on other viewports. Portrait always stacks. Landscape
+requests the two-column grid but falls back to one column below 760px; it never rotates
+the device or hides providers. Changing layout keeps focus, provider order, and open
+details, including across subsequent snapshot refreshes.
+
+The orientation interaction was informed by [Phonebox](https://github.com/ersinkoc/phonebox)
+and the owner's visual references. No Phonebox code, assets, authentication, or extra
+telemetry is included. These presentation changes ship in the standalone `CodexBarCLI`
+server; rebuilding or reinstalling the menu-bar app is unnecessary for the dashboard.

@@ -25,6 +25,10 @@ def snapshot(scenario):
                  windows=[dict(label='Session', usedPercent=used, remainingPercent=100-used, resetAt=stamp(2+i)),
                           dict(label='Weekly', usedPercent=max(0, used-12), remainingPercent=112-used, resetAt=stamp(36+i))],
                  cost=dict(last30DaysUSD=[42.20, 68.45, 12.10, 18.60][i]))
+        if name == 'Grok': p['windows'] = [p['windows'][1]]
+        if name == 'Claude':
+            p['windows'].append(dict(label='Model quota', usedPercent=58, remainingPercent=42, resetAt=stamp(42)))
+            p['identity'] = dict(plan='Synthetic plan')
         if name == 'OpenRouter':
             p['windows'] = []
             p['credits'] = dict(remaining=81.40, unit='USD')

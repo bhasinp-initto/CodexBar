@@ -418,6 +418,54 @@ struct CLIServeWebUITests {
             .toInt32() == 0)
     }
 
+    @Test(arguments: ["auto", "portrait", "landscape", "invalid"])
+    func `dashboard layout validates persists and leaves provider order intact`(layout: String) throws {
+        let context = try self.recordingContext(storageSetup: """
+        const saved = {};
+        localStorage.setItem = (key, value) => saved[key] = value;
+        """)
+        context.evaluateScript("""
+        personal.order = ['claude'];
+        personal.expanded = 'claude';
+        renderSnapshot(fixture);
+        const originalRows = elements.providers.children[2];
+        setPersonalLayout('\(layout)');
+        """)
+        let expected = ["portrait", "landscape"].contains(layout) ? layout : "auto"
+        #expect(context.exception == nil)
+        #expect(context.evaluateScript("personal.layout")?.toString() == expected)
+        #expect(context.evaluateScript("elements.providers.attributes['data-layout']")?.toString() == expected)
+        #expect(context.evaluateScript("JSON.parse(saved[personalKey]).layout")?.toString() == expected)
+        #expect(context.evaluateScript("elements.providers.children[2] === originalRows")?.toBool() == true)
+        #expect(context.evaluateScript("personal.expanded")?.toString() == "claude")
+        #expect(context.evaluateScript("personal.order[0]")?.toString() == "claude")
+        let saved = try #require(context.evaluateScript("saved[personalKey]")?.toString())
+        let encoded = try #require(String(data: JSONEncoder().encode(saved), encoding: .utf8))
+        let reloaded = try self.recordingContext(storageSetup: """
+        localStorage.getItem = key => key === 'codexbar.dashboard.layout.v1' ? \(encoded) : null;
+        """)
+        #expect(reloaded.evaluateScript("personal.layout")?.toString() == expected)
+    }
+
+    @Test
+    func `every reported window gets a remaining gauge without inventing missing periods`() throws {
+        let context = try self.recordingContext()
+        context.evaluateScript("""
+        renderSnapshot({providers:[{id:'claude', name:'Claude', windows:[
+          {label:'Session',usedPercent:25,remainingPercent:75},
+          {label:'Weekly',usedPercent:90,remainingPercent:10},
+          {label:'Idle',usedPercent:0,idle:true}
+        ]}]});
+        const gauges = recordedNodes(elements.providers).filter(node => node.attributes.role === 'meter');
+        """)
+        #expect(context.exception == nil)
+        #expect(context.evaluateScript("gauges.length")?.toInt32() == 2)
+        #expect(context.evaluateScript("gauges[0].attributes['aria-valuenow']")?.toString() == "75")
+        #expect(context.evaluateScript("gauges[1].attributes['aria-valuenow']")?.toString() == "10")
+        #expect(context.evaluateScript("recordedText(elements.providers).join(' ').includes('Monthly')")?
+            .toBool() == false)
+    }
+
     private func recordingContext(
         costJSON: String? = nil,
         locale: String? = nil,

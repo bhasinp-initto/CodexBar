@@ -1,24 +1,31 @@
 # Personal dashboard
 
-The `codexbar serve` web surface is an operating tool for comparing provider allowances.
-Its visual identity is a quiet ledger: a serif CodexBar wordmark, aligned comparison rows,
-monospaced numerical measurements, and restrained amber/red consumption warnings.
-Light mode uses a pale neutral page with white rows; dark mode uses blue-black surfaces.
-The system follows the operating-system color preference. All assets remain local.
+`codexbar serve` is a quick-glance operating surface for comparing provider capacity.
+The current visual direction follows the owner's instrument-panel references: small
+provider headers, clear ring measurements, restrained provider accents, and readable
+window labels and reset times. There is no introduction, decorative device frame,
+carousel, or unrelated machine telemetry.
 
-At full width, provider, tightest remaining allowance, next reset, and 30-day USD spend
-share stable column edges. Provider details reuse upstream window, account, balance,
-and history rendering. At narrow widths, remaining allowances and resets come first;
-Arrange providers reveals pin/reorder controls and details retain spend and histories.
-Controls use native buttons with visible focus. Reordering moves existing DOM nodes,
-restores focus where necessary, and announces one result. Pin and order preferences
-stay in this browser. No marketing animation or decorative imagery competes with data.
+Every reported non-idle usage window has a ring explicitly labeled **remaining**.
+Its percentage, provider window name, and reset sit together. The most consumed
+window is labeled **Closest limit**. Unknown limits never get a ring; dollar balances
+remain dollar values because no percentage denominator is implied. OpenRouter shows
+USD credit and separately reported 30-day spend. Account details and histories remain
+inside the upstream detail renderer. Provider errors retain other providers' panels.
 
-Provider errors and stale times are local to each row. A missing limit is unknown,
-never unlimited. OpenRouter credit is explicitly USD; other credit units stay intact.
+The native **Layout** selector offers Auto, Portrait, and Landscape. Auto uses two
+columns when the viewport is landscape and at least 760px wide; otherwise it stacks.
+Portrait always stacks providers in reading order. Landscape uses two columns when
+space permits and safely falls back to one below 760px. Container queries scale gauges
+by panel width, so three reported windows remain legible without horizontal scrolling.
+Layout, pins, order, and expanded provider remain local browser preferences. Layout
+changes preserve the actual DOM, focus, reading order, and open details.
 
-The final quick-glance revision removes the introduction and reduces the header.
-Each known allowance has an accessible ring meter; all reported windows have labeled
-linear meters in the full comparison. No daily, weekly, or monthly limit is invented.
-Arrangement controls appear only on demand, and compact reset/detail controls share
-one row. Dollar balances have no meter without a known denominator.
+Light mode uses a neutral pale canvas and white panels. Dark mode uses near-black
+canvas and subdued blue-gray panels. Codex uses teal, Claude terracotta, Grok slate
+(or near-white in dark mode), and OpenRouter blue. Warning copy is amber or red;
+color is never the only limit signal. Native buttons and selects retain visible focus.
+Arrange controls stay out of the normal glance view.
+
+Phonebox's orientation modes and top-to-bottom reading order informed the interaction;
+no Phonebox source code or assets are embedded in this project.
